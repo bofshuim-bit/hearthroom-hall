@@ -75,6 +75,8 @@
     hallMsgs: [],
     rooms: [],
     onlineUsers: [],
+    onlineCount: 0,
+    onlineListLimit: 200,
     social: emptySocial(),
     room: null,
     activeThread: null,
@@ -245,6 +247,8 @@
     state.hallMsgs = []
     state.rooms = []
     state.onlineUsers = []
+    state.onlineCount = 0
+    state.onlineListLimit = 200
     state.social = emptySocial()
     state.room = null
     state.activeThread = null
@@ -298,7 +302,7 @@
     state.ws = ws
     ws.onopen = () => {
       if (state.ws !== ws) return
-      try { ws.send(JSON.stringify({ type: 'auth', token: state.token })) } catch {}
+      try { ws.send(JSON.stringify({ type: 'auth', token: state.token, compact: true })) } catch {}
     }
     ws.onmessage = (event) => {
       if (state.ws !== ws) return
@@ -340,9 +344,34 @@
         break
       case 'presence':
         state.onlineUsers = Array.isArray(message.onlineUsers) ? message.onlineUsers : []
+        state.onlineCount = Number.isFinite(message.onlineCount) ? message.onlineCount : state.onlineUsers.length
         renderOnlineList()
         if (state.activeTab === 'dm') renderDm()
         break
+      case 'presence:delta': {
+        const joined = Array.isArray(message.joined) ? message.joined : []
+        const leftIds = Array.isArray(message.left) ? message.left : []
+        if (state.onlineListLimit !== 0) {
+          for (const user of joined) {
+            if (!user || !user.id || state.onlineUsers.some((item) => item.id === user.id)) continue
+            if (state.onlineListLimit === null || state.onlineUsers.length < state.onlineListLimit) {
+              state.onlineUsers.push(user)
+            }
+          }
+          if (leftIds.length) {
+            const left = new Set(leftIds)
+            state.onlineUsers = state.onlineUsers.filter((user) => !left.has(user.id))
+          }
+        }
+        if (Number.isFinite(message.onlineCount)) {
+          state.onlineCount = message.onlineCount
+        } else {
+          state.onlineCount = Math.max(0, state.onlineCount + joined.length - leftIds.length)
+        }
+        renderOnlineList()
+        if (state.activeTab === 'dm') renderDm()
+        break
+      }
       case 'hall:msg':
         if (message.message) state.hallMsgs.push(message.message)
         if (state.activeTab === 'hall' && !state.room) renderHallMessages()
@@ -420,6 +449,10 @@
     state.hallMsgs = Array.isArray(message.hallMsgs) ? message.hallMsgs : []
     state.rooms = Array.isArray(message.rooms) ? message.rooms : []
     state.onlineUsers = Array.isArray(message.onlineUsers) ? message.onlineUsers : []
+    state.onlineCount = Number.isFinite(message.onlineCount) ? message.onlineCount : state.onlineUsers.length
+    state.onlineListLimit = message.compact
+      ? (Number.isFinite(message.onlineListLimit) ? message.onlineListLimit : 200)
+      : null
     state.social = normalizeSocial(message.social)
     state.room = message.room || null
     state.dmHistory = {}
@@ -544,9 +577,10 @@
   function renderOnlineList() {
     if (!state.user) return
     const list = state.onlineUsers.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'zh-Hans-CN'))
-    el.onlineCount.textContent = list.length ? list.length + ' 人' : ''
+    const total = Number.isFinite(state.onlineCount) ? state.onlineCount : list.length
+    el.onlineCount.textContent = total ? total + ' 人' + (list.length < total ? ' · 显示 ' + list.length : '') : ''
     if (!list.length) {
-      el.onlineList.innerHTML = '<div class="empty">暂无在线玩家</div>'
+      el.onlineList.innerHTML = '<div class="empty">' + (total ? '在线 ' + total + ' 人（名单未显示）' : '暂无在线玩家') + '</div>'
       return
     }
     el.onlineList.innerHTML = list.map((user) => {

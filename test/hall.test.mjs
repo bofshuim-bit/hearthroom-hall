@@ -85,12 +85,13 @@ class TestClient {
   }
 }
 
-async function startServer(t) {
+async function startServer(t, overrides = {}) {
   const config = loadConfig({}, {
     host: '127.0.0.1',
     port: 0,
     dbPath: ':memory:',
-    heartbeatMs: 60_000
+    heartbeatMs: 60_000,
+    ...overrides
   })
   const server = createHallServer({ config, logger: silentLogger })
   const address = await server.listen()
@@ -127,9 +128,9 @@ async function register(base, name) {
   return result.data
 }
 
-async function connectClient(wsUrl, token) {
+async function connectClient(wsUrl, token, extra = {}) {
   const client = await TestClient.connect(wsUrl)
-  client.send({ type: 'auth', token })
+  client.send({ type: 'auth', token, ...extra })
   const auth = await client.waitFor('auth:ok')
   return { client, auth }
 }
@@ -350,4 +351,80 @@ test('avatars, logout revocation and invalid WebSocket auth', async (t) => {
   assert.equal(authError.code, 'auth_failed')
   const badClose = await bad.waitClose()
   assert.equal(badClose.code, 4001)
+})
+
+test('compact clients receive presence deltas and compact room lists', async (t) => {
+  const { base, wsUrl } = await startServer(t)
+  const alice = await register(base, 'alice')
+  const bob = await register(base, 'bob')
+  const carol = await register(base, 'carol')
+
+  const A = await connectClient(wsUrl, alice.token, { compact: true })
+  assert.equal(A.auth.compact, true)
+  assert.equal(A.auth.onlineCount, 1)
+  assert.equal(A.auth.onlineTruncated, false)
+  assert.equal(A.auth.onlineListLimit, 200)
+  assert.deepEqual(A.auth.onlineUsers.map((user) => user.id), [alice.user.id])
+  assert.equal('online' in A.auth, false)
+
+  const B = await connectClient(wsUrl, bob.token, { compact: true })
+  assert.equal(B.auth.onlineCount, 2)
+  assert.equal(B.auth.onlineUsers.length, 2)
+  const joinedDelta = await A.client.waitFor('presence:delta', (m) => m.joined.some((user) => user.id === bob.user.id))
+  assert.equal(joinedDelta.onlineCount, 2)
+  assert.equal(joinedDelta.left.length, 0)
+  assert.equal(A.client.queue.some((message) => message.type === 'presence'), false)
+
+  B.client.send({ type: 'room:create', name: '精简房' })
+  const stateB = await B.client.waitFor('room:state', (m) => m.room?.name === '精简房')
+  assert.equal(stateB.room.players.length, 1)
+  const listA = await A.client.waitFor('room:list', (m) => m.rooms.some((room) => room.name === '精简房'))
+  const compactRoom = listA.rooms.find((room) => room.name === '精简房')
+  assert.equal(compactRoom.playerCount, 1)
+  assert.equal('players' in compactRoom, false)
+
+  A.client.send({ type: 'room:list' })
+  const requested = await A.client.waitFor('room:list', (m) => m.rooms.some((room) => room.name === '精简房'))
+  assert.equal('players' in requested.rooms.find((room) => room.name === '精简房'), false)
+
+  const C = await connectClient(wsUrl, carol.token)
+  assert.equal(C.auth.compact, undefined)
+  assert.equal(C.auth.onlineCount, 3)
+  assert.equal(C.auth.onlineUsers.length, 3)
+  assert.equal(C.auth.online.length, 3)
+  assert.deepEqual(
+    C.auth.rooms.find((room) => room.name === '精简房').players.map((player) => player.id),
+    [bob.user.id]
+  )
+  const carolDelta = await A.client.waitFor('presence:delta', (m) => m.joined.some((user) => user.id === carol.user.id))
+  assert.equal(carolDelta.onlineCount, 3)
+  assert.equal(A.client.queue.some((message) => message.type === 'presence'), false)
+
+  C.client.send({ type: 'room:list' })
+  const listC = await C.client.waitFor('room:list', (m) => m.rooms.some((room) => room.name === '精简房'))
+  assert.deepEqual(
+    listC.rooms.find((room) => room.name === '精简房').players.map((player) => player.id),
+    [bob.user.id]
+  )
+
+  B.client.close()
+  const leftA = await A.client.waitFor('presence:delta', (m) => m.left.includes(bob.user.id))
+  assert.equal(leftA.onlineCount, 2)
+  const presenceC = await C.client.waitFor('presence', (m) => !m.onlineUsers.some((user) => user.id === bob.user.id))
+  assert.equal(presenceC.onlineUsers.length, 2)
+})
+
+test('compact handshake caps the online list and still includes the viewer', async (t) => {
+  const { base, wsUrl } = await startServer(t, { compactOnlineListLimit: 1 })
+  const alice = await register(base, 'alice')
+  const bob = await register(base, 'bob')
+  const A = await connectClient(wsUrl, alice.token, { compact: true })
+  assert.equal(A.auth.onlineUsers.length, 1)
+  assert.equal(A.auth.onlineTruncated, false)
+  const B = await connectClient(wsUrl, bob.token, { compact: true })
+  assert.equal(B.auth.onlineCount, 2)
+  assert.equal(B.auth.onlineUsers.length, 1)
+  assert.equal(B.auth.onlineTruncated, true)
+  assert.equal(B.auth.onlineUsers[0].id, bob.user.id)
+  assert.equal(B.auth.onlineListLimit, 1)
 })

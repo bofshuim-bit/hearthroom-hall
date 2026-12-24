@@ -49,7 +49,8 @@ export function loadConfig(env = process.env, overrides = {}) {
     sessionTtlMs: integer(env.SESSION_TTL_DAYS, 30, 1, 3650) * 24 * 60 * 60 * 1000,
     avatarMaxBytes: integer(env.AVATAR_MAX_BYTES, 2 * 1024 * 1024, 1024, 20 * 1024 * 1024),
     httpBodyLimitBytes: integer(env.HTTP_BODY_LIMIT_BYTES, 64 * 1024, 1024, 10 * 1024 * 1024),
-    heartbeatMs: integer(env.HEARTBEAT_MS, 30_000, 5000, 300000)
+    heartbeatMs: integer(env.HEARTBEAT_MS, 30_000, 5000, 300000),
+    compactOnlineListLimit: integer(env.COMPACT_ONLINE_LIST_LIMIT, 200, 0, 1000)
   }
   return { ...config, ...overrides }
 }

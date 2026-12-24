@@ -90,12 +90,38 @@
   "rooms": [ ... ],
   "online": ["alice", "bob"],
   "onlineUsers": [ ... ],
+  "onlineCount": 2,
   "social": { "friends": [], "incoming": [], "outgoing": [], "groups": [] },
   "room": null
 }
 ```
 
 令牌无效时发送 `error`（`code: "auth_failed"`）并以 4001 关闭连接。同一令牌再次连接会关闭旧连接（4002）。
+
+### 精简模式（内置网页客户端使用）
+
+认证消息可以带 `"compact": true`：
+
+```json
+{ "type": "auth", "token": "会话令牌", "compact": true }
+```
+
+服务端对这个连接返回的 `auth:ok` 会带 `"compact": true`：
+
+- 不返回 `online` 名字数组
+- `onlineCount` 是真实在线人数
+- `onlineUsers` 最多包含 `COMPACT_ONLINE_LIST_LIMIT`（默认 200）条，新连接自己排在第一位；`onlineTruncated` 表示是否被截断，`onlineListLimit` 是该限制
+- `rooms` 是精简房间摘要，保留 `playerCount` 等字段，但**没有 `players` 数组**；`room:state` 仍然包含完整的当前房间信息
+
+之后的其他在线变化不再发送全量 `presence`，而是发给这个连接：
+
+```json
+{ "type": "presence:delta", "joined": [用户对象], "left": ["用户ID"], "onlineCount": 123 }
+```
+
+`joined` 和 `left` 可以是空数组，也可能同时出现。`profile:set` 和其他资料更新仍然收到 `profile:updated`，但精简模式不会再补发全量 `presence`。`room:list` 的响应同样不含 `players`。旧客户端不传 `compact` 时，保持原有全量 `presence`、全量 `onlineUsers` 和完整房间摘要。
+
+这种模式主要为内置网页和后续卡片前端减负，不等于支持 2 万人同时在线；容量边界见 [SCALING.md](SCALING.md)。
 
 ### 通用消息
 

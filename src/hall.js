@@ -15,6 +15,11 @@ const UNSUPPORTED_TYPES = new Set([
   'rtc:signal'
 ])
 
+function compactRoomSummary(room) {
+  const { players, ...summary } = room
+  return summary
+}
+
 export class HallRuntime {
   constructor({ db, config, logger = console }) {
     this.db = db
@@ -66,14 +71,75 @@ export class HallRuntime {
     return users
   }
 
-  broadcastPresence(except = null) {
-    if (this.shuttingDown) return
+  compactOnlineUsers(current) {
+    const limit = this.config.compactOnlineListLimit
+    if (limit <= 0) return []
+    const users = []
+    if (current.user) users.push(publicUser(current.user, { online: true }))
+    for (const conn of this.online.values()) {
+      if (conn === current || !conn.user) continue
+      if (users.length >= limit) break
+      users.push(publicUser(conn.user, { online: true }))
+    }
+    return users
+  }
+
+  presenceMessage() {
     const onlineUsers = this.onlineUsers()
-    this.broadcast({
+    return {
       type: 'presence',
       online: onlineUsers.map((user) => user.name),
       onlineUsers
-    }, except)
+    }
+  }
+
+  broadcastPresenceLegacy() {
+    if (this.shuttingDown) return
+    let data = null
+    for (const conn of this.online.values()) {
+      if (conn.compact) continue
+      if (!data) data = JSON.stringify(this.presenceMessage())
+      conn.sendRaw(data)
+    }
+  }
+
+  notifyPresenceJoin(conn) {
+    if (this.shuttingDown) return
+    const delta = JSON.stringify({
+      type: 'presence:delta',
+      joined: conn.replacedExisting ? [] : [publicUser(conn.user, { online: true })],
+      left: [],
+      onlineCount: this.online.size
+    })
+    let legacyData = null
+    for (const other of this.online.values()) {
+      if (other === conn) continue
+      if (other.compact) {
+        if (!conn.replacedExisting) other.sendRaw(delta)
+      } else {
+        if (!legacyData) legacyData = JSON.stringify(this.presenceMessage())
+        other.sendRaw(legacyData)
+      }
+    }
+  }
+
+  notifyPresenceLeave(conn) {
+    if (this.shuttingDown) return
+    const delta = JSON.stringify({
+      type: 'presence:delta',
+      joined: [],
+      left: [conn.user.id],
+      onlineCount: this.online.size
+    })
+    let legacyData = null
+    for (const other of this.online.values()) {
+      if (other.compact) {
+        other.sendRaw(delta)
+      } else {
+        if (!legacyData) legacyData = JSON.stringify(this.presenceMessage())
+        other.sendRaw(legacyData)
+      }
+    }
   }
 
   broadcast(message, except = null) {
@@ -106,7 +172,7 @@ export class HallRuntime {
     const row = this.refreshUser(userId)
     if (!row) return
     this.broadcast({ type: 'profile:updated', user: publicUser(row) })
-    this.broadcastPresence()
+    this.broadcastPresenceLegacy()
   }
 
   authenticate(conn, token) {
@@ -115,6 +181,7 @@ export class HallRuntime {
     if (!user) return null
 
     const previous = this.online.get(user.id)
+    conn.replacedExisting = Boolean(previous && previous !== conn)
     if (previous && previous !== conn) {
       previous.replaced = true
       this.leaveRoom(previous, { notify: false })
@@ -135,17 +202,33 @@ export class HallRuntime {
   }
 
   authOk(conn) {
-    const onlineUsers = this.onlineUsers()
+    const compact = conn.compact === true
     const currentRoom = conn.roomId ? this.roomRow(conn.roomId) : null
-    return {
+    const base = {
       type: 'auth:ok',
       user: publicUser(conn.user),
       hallMsgs: this.hallMessages(this.config.hallHistoryLimit),
-      rooms: this.roomSummaries(),
-      online: onlineUsers.map((user) => user.name),
-      onlineUsers,
+      onlineCount: this.online.size,
       social: this.socialSnapshot(conn.user.id),
       room: currentRoom ? this.roomState(currentRoom, conn.user.id) : null
+    }
+    if (compact) {
+      const onlineUsers = this.compactOnlineUsers(conn)
+      return {
+        ...base,
+        compact: true,
+        onlineUsers,
+        onlineTruncated: onlineUsers.length < this.online.size,
+        onlineListLimit: this.config.compactOnlineListLimit,
+        rooms: this.roomSummaries().map(compactRoomSummary)
+      }
+    }
+    const onlineUsers = this.onlineUsers()
+    return {
+      ...base,
+      online: onlineUsers.map((user) => user.name),
+      onlineUsers,
+      rooms: this.roomSummaries()
     }
   }
 
@@ -155,7 +238,7 @@ export class HallRuntime {
     if (this.online.get(conn.user.id) !== conn) return
     this.online.delete(conn.user.id)
     this.leaveRoom(conn, { notify: false })
-    this.broadcastPresence()
+    this.notifyPresenceLeave(conn)
   }
 
   closeSession(sessionHash, code = 4001) {
@@ -326,7 +409,21 @@ export class HallRuntime {
   }
 
   broadcastRoomList() {
-    this.broadcast({ type: 'room:list', rooms: this.roomSummaries() })
+    if (this.shuttingDown) return
+    const rooms = this.roomSummaries()
+    let legacyData = null
+    let compactData = null
+    for (const conn of this.online.values()) {
+      if (conn.compact) {
+        if (!compactData) {
+          compactData = JSON.stringify({ type: 'room:list', rooms: rooms.map(compactRoomSummary) })
+        }
+        conn.sendRaw(compactData)
+      } else {
+        if (!legacyData) legacyData = JSON.stringify({ type: 'room:list', rooms })
+        conn.sendRaw(legacyData)
+      }
+    }
   }
 
   leaveRoom(conn, { notify }) {
@@ -442,6 +539,8 @@ export class HallConnection {
     this.sessionHash = null
     this.roomId = null
     this.replaced = false
+    this.replacedExisting = false
+    this.compact = false
     this.closed = false
     this.heartbeat = null
 
@@ -523,6 +622,7 @@ export class HallConnection {
 
   handleAuth(message) {
     if (this.authenticated) return
+    this.compact = message.compact === true
     const token = typeof message.token === 'string' ? message.token : ''
     const user = this.runtime.authenticate(this, token)
     if (!user) {
@@ -531,7 +631,7 @@ export class HallConnection {
       return
     }
     this.send(this.runtime.authOk(this))
-    this.runtime.broadcastPresence(this)
+    this.runtime.notifyPresenceJoin(this)
   }
 
   onClose() {
@@ -599,9 +699,11 @@ export class HallConnection {
         return this.dmSend(message)
       case 'hall:send':
         return this.hallSend(message)
-      case 'room:list':
-        this.send({ type: 'room:list', rooms: this.runtime.roomSummaries() })
+      case 'room:list': {
+        const rooms = this.runtime.roomSummaries()
+        this.send({ type: 'room:list', rooms: this.compact ? rooms.map(compactRoomSummary) : rooms })
         return
+      }
       case 'room:create':
         return this.roomCreate(message)
       case 'room:join':

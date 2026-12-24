@@ -29,6 +29,7 @@ A responsive web hall is included so you can try everything immediately and use 
 - Direct messages and group chats
 - JSON REST + WebSocket protocol for your own card UI
 - Responsive built-in web UI with no external CDN
+- Opt-in compact mode used by the built-in web UI: delta presence, a capped online list and lighter room summaries; legacy protocol clients are unchanged
 - SQLite via Node 24's built-in `node:sqlite`; the only npm dependency is `ws`
 - Integration tests and Docker/systemd/Caddy examples
 
@@ -75,7 +76,9 @@ See [docs/CARD_INTEGRATION.md](docs/CARD_INTEGRATION.md) (Chinese) for deploymen
 
 ## Production notes
 
-Put the service behind HTTPS (for example with the included [Caddyfile example](deploy/Caddyfile.example)), persist the data directory, back it up, and restrict `CORS_ORIGINS` when using a custom frontend. Rate limiting, moderation tools and scaling to 2000 concurrent users are not implemented yet.
+Put the service behind HTTPS (for example with the included [Caddyfile example](deploy/Caddyfile.example)), persist the data directory, back it up, and restrict `CORS_ORIGINS` when using a custom frontend. Rate limiting, moderation tools and verified scaling to thousands of concurrent users are not implemented yet.
+
+For the 20,000-concurrent-user target, the current phone + Quick Tunnel setup is far from sufficient. See [docs/SCALING.md](docs/SCALING.md) (Chinese) for measured bottlenecks, what compact mode improves, and the work still required.
 
 ## License
 
