@@ -18,7 +18,8 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "loadtest": "node scripts/loadtest-compact.mjs"
   },
   "dependencies": {
     "ws": "^8.18.3"
