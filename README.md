@@ -1,38 +1,60 @@
-# Hearthroom Hall — 通用公共大厅服务端
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Hearthroom Hall — 给每张卡，一个自己的房间" width="100%">
+</p>
 
-一个干净、可自托管的公共大厅后端。它保留现有绮梦公共大厅的账号、资料、公共聊天、房间、在线状态、好友、私聊和群聊接口；**不包含狼人杀规则、游戏逻辑、角色素材和语音/TURN**。
+<p align="center">
+  <a href="README.en.md">English</a> ·
+  <a href="docs/CARD_INTEGRATION.md">卡片接入</a> ·
+  <a href="docs/PROTOCOL.md">协议</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="LICENSE">MIT License</a>
+</p>
 
-许可证：[MIT](LICENSE)。
+<p align="center">
+  <img alt="Node.js 24" src="https://img.shields.io/badge/Node.js-24-5fa04e?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="WebSocket" src="https://img.shields.io/badge/transport-WebSocket-7fb1d9?style=flat-square">
+  <img alt="SQLite" src="https://img.shields.io/badge/storage-SQLite%20WAL-7fb1d9?style=flat-square&logo=sqlite&logoColor=white">
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-e7c47c?style=flat-square">
+</p>
 
-[协议说明](docs/PROTOCOL.md) 记录了当前实现的消息格式。现有绮梦公共大厅客户端登录、大厅、房间、好友、私聊、群聊等大厅功能可以对接；涉及狼人杀、板子、语音的消息会收到 `unsupported` 错误。
+## 给每张卡，一个自己的房间
 
-## 功能
+**Hearthroom Hall** 是一个开源自托管的房间与聊天服务端，给卡片作者使用：给卡片配上账号、在线状态、共享频道、房间、好友私聊和群聊。部署一份实例，然后把你自己的卡片前端接到它上面。
 
-- 账号注册/登录、退出登录；scrypt 密码哈希
-- 会话令牌与 SQLite 存储；令牌只保存 SHA-256 哈希
-- 公共大厅聊天（含持久历史）
-- 在线状态、玩家资料页、个性签名/颜色、头像上传与读取
-- 房间：创建、列表、加入、离开、房主自动移交、房间聊天
-- 好友：申请、接受、拒绝、删除
-- 私聊：好友私聊、历史消息
-- 群聊：创建、邀请好友、改名、退出、解散、群消息
-- 可配置房间/人数/消息长度等限制；JSON REST + WebSocket
-- 自带响应式网页客户端（`public/`），不依赖外部 CDN
-- 集成测试与无原生依赖的 SQLite（Node 24 内置 `node:sqlite`）
+仓库自带一个响应式网页大厅，开箱就能用，也可以作为嵌入卡片、或者自己写卡内界面的参考实现。**这不是官方公共入口**；默认网页只是演示客户端，每个部署实例有自己的数据。
 
-明确不包含：狼人杀角色、板子、胜负统计、房间对局流程、语音/WebRTC/TURN、后台管理面板。
+> 服务端不能直接运行在卡片里。它需要运行在一台电脑、云服务器或容器里；卡片里放入口、界面或者连接配置。
 
-## 运行
+## 它能做什么
 
-要求 Node.js 24 或更新版本（需要内置的 `node:sqlite`）。
+| 模块 | 能力 |
+| --- | --- |
+| 账号 | 注册 / 登录 / 退出，scrypt 密码哈希，可过期会话令牌 |
+| 大厅频道 | 公共文字聊天，带持久历史 |
+| 房间 | 创建、列表、加入、离开、房主自动移交、房间聊天 |
+| 在线状态 | 在线玩家列表、资料更新和实时状态同步 |
+| 个人资料 | 个性签名、名字颜色、头像上传 |
+| 好友 | 申请、接受、拒绝、删除 |
+| 私聊 | 好友一对一会话，带历史记录 |
+| 群聊 | 创建、邀请好友、改名、退出、解散 |
+| 客户端 | 自带响应式网页大厅（`public/`），无外部 CDN |
+| 接入 | JSON REST + WebSocket 协议，方便卡片自己的前端接入 |
+
+**不包含：** 狼人杀角色、游戏规则、板子、胜负统计、房间对局、语音/WebRTC/TURN、后台管理面板。
+
+## 快速开始
+
+需要 **Node.js 24 或更新版本**（使用内置的 `node:sqlite`，没有原生编译依赖）。
 
 ```bash
+git clone https://github.com/bofshuim-bit/hearthroom-hall.git
+cd hearthroom-hall
 npm install
 cp .env.example .env
 npm start
 ```
 
-Windows PowerShell 对应：
+Windows PowerShell：
 
 ```powershell
 npm install
@@ -40,9 +62,79 @@ Copy-Item .env.example .env
 npm start
 ```
 
-打开 `http://127.0.0.1:8787/`。默认监听 `::`，支持 IPv6 和 IPv4 客户端。健康检查：`http://127.0.0.1:8787/api/health`。
+打开 `http://127.0.0.1:8787/`。健康检查：`GET /api/health`。
 
-数据文件默认是 `data/hall.sqlite`。`data/` 和 `.env` 已被 `.gitignore` 忽略。房间在最后一名成员离开时删除，房间聊天也会随房间删除；公共大厅、私聊和群聊记录保存在 SQLite。
+默认监听 `::`（支持 IPv4 与 IPv6），数据保存在 `data/hall.sqlite`。`.env`、`data/` 和 `node_modules/` 已加入 `.gitignore`。房间在最后一人离开时删除；大厅、私聊和群聊记录保存在 SQLite。
+
+## 放进自己的卡片
+
+有两种接入方式，详细步骤见 [卡片接入指南](docs/CARD_INTEGRATION.md)：
+
+1. **直接用自带网页大厅**：在卡片的网页区域里嵌入部署后的地址；如果卡片平台不允许内嵌，就放一个“进入房间”的按钮或二维码。
+2. **自己写卡内界面**：调用服务端的 HTTP + WebSocket 协议，完全自定义外观。协议见 [PROTOCOL.md](docs/PROTOCOL.md)。
+
+嵌入示例（是否允许 iframe 取决于卡片平台）：
+
+```html
+<iframe
+  src="https://your-hall.example.com/"
+  style="width:100%;height:680px;border:0;border-radius:16px"
+  loading="lazy"
+  allow="clipboard-write">
+</iframe>
+```
+
+> 当前一个实例对应一套账号和一个共享大厅，不是多租户平台。多张卡如果共用一个实例，就会共用用户体系和大厅；要让每张卡完全独立，请分别部署实例。
+
+## 界面预览
+
+![Hearthroom Hall 内置网页大厅](docs/assets/screenshot-hall.png)
+
+![Hearthroom Hall 房间聊天](docs/assets/screenshot-room.png)
+
+## 配置
+
+完整配置见 [`.env.example`](.env.example)。常用项：
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `HOST` | `::` | 监听地址，`::` 同时接受 IPv4/IPv6（取决于系统双栈设置） |
+| `PORT` | `8787` | HTTP / WebSocket 端口 |
+| `DB_PATH` | `./data/hall.sqlite` | SQLite 文件；`:memory:` 仅用于测试 |
+| `CORS_ORIGINS` | `*` | 允许跨域访问 API 的来源，逗号分隔 |
+| `MAX_ROOMS` | `200` | 房间上限 |
+| `MAX_ROOM_PLAYERS` | `12` | 每房间人数上限 |
+| `MESSAGE_MAX_LEN` | `500` | 消息最大字符数 |
+| `HALL_HISTORY_LIMIT` | `100` | 登录时下发的频道历史条数 |
+| `SESSION_TTL_DAYS` | `30` | 登录会话有效期 |
+| `AVATAR_MAX_BYTES` | `2097152` | 头像大小上限 |
+
+## 架构
+
+```mermaid
+flowchart LR
+  Card["你的卡片前端"] -->|HTTPS + WSS| Hall["Hearthroom Hall"]
+  Web["自带网页大厅"] -->|HTTPS + WSS| Hall
+  Hall --> DB[(SQLite)]
+```
+
+```
+src/index.js       启动入口、读取 .env
+src/config.js      环境配置
+src/db.js          SQLite schema、事务
+src/security.js    scrypt、随机会话令牌
+src/auth.js        用户查询、会话签发与吊销
+src/hall.js        大厅协议、在线状态、房间、好友、私聊、群聊
+src/server.js      HTTP API、头像、静态文件、WebSocket 升级
+public/            自带网页客户端
+docs/              协议与卡片接入文档
+test/              集成测试
+```
+
+- 单 Node 进程 + `ws` + SQLite（WAL）；无 Redis、无原生编译依赖
+- 用户、会话、聊天记录、好友关系保存在 SQLite；在线连接保存在内存
+- WebSocket 正常断开时自动退出房间并广播在线状态
+- 适合小规模自托管；面向 2000 在线时，在线列表全量广播、房间列表广播和 SQLite 单写者仍需增量同步与压测
 
 ## 测试
 
@@ -50,74 +142,22 @@ npm start
 npm test
 ```
 
-当前集成测试覆盖：HTTP 注册/登录/错误密码/重名、WebSocket 认证、在线状态、公共聊天、房间创建/加入/聊天/离开、重连历史、资料更新、好友申请/接受、私聊历史、群聊创建/邀请/消息/退出/解散、头像上传/重置、退出登录吊销会话、无效登录被拒，以及未启用游戏消息的错误。
-
-自带网页客户端另用无头 Chrome 做过双用户烟测：注册、公共聊天、创建/加入/离开房间、好友申请/接受、私聊、保存资料均通过。
-
-## 配置
-
-见 [`.env.example`](.env.example)，常用项：
-
-| 变量 | 默认 | 说明 |
-| --- | --- | --- |
-| `HOST` | `::` | 监听地址，`::` 同时接受 IPv4/IPv6（取决于系统双栈设置） |
-| `PORT` | `8787` | HTTP / WebSocket 端口 |
-| `DB_PATH` | `./data/hall.sqlite` | SQLite 文件；`:memory:` 仅用于测试 |
-| `CORS_ORIGINS` | `*` | 允许跨域访问大厅 API 的来源，逗号分隔 |
-| `MAX_ROOMS` | `200` | 房间上限 |
-| `MAX_ROOM_PLAYERS` | `12` | 每房间人数上限 |
-| `MESSAGE_MAX_LEN` | `500` | 消息最大字符数 |
-| `HALL_HISTORY_LIMIT` | `100` | 登录时下发的大厅历史条数 |
-| `SESSION_TTL_DAYS` | `30` | 登录会话有效期 |
-| `AVATAR_MAX_BYTES` | `2097152` | 头像大小上限 |
-
-## 架构
-
-```
-src/index.js       启动入口、读取 .env
-src/config.js      环境配置和默认颜色
-src/db.js          SQLite schema、事务
-src/security.js    scrypt、随机会话令牌
-src/auth.js        用户查询、会话签发与吊销
-src/hall.js        WebSocket 大厅协议、在线状态、房间、好友、私聊、群聊
-src/server.js      HTTP API、头像、静态文件、WebSocket 升级
-public/            自带网页客户端
-test/              集成测试
-```
-
-技术选择：
-
-- 单 Node 进程 + `ws` + SQLite（WAL），无 Redis、无原生依赖
-- 用户、会话、公共聊天、好友关系、私聊、群聊保存在 SQLite
-- 在线连接只存在内存中；WebSocket 断开时自动退出房间并广播在线状态
-- 单进程适合先跑起来和做小规模验证；面向 2000 并发时，在线状态全量广播、房间列表全量广播和 SQLite 单写者仍是后续需要优化的点
-
-## 协议
-
-见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。客户端通过 `/ws` 发送 `{ type: 'auth', token }` 后，服务端返回 `auth:ok`；其它消息按类型分发。当前不支持的消息类型会返回：
-
-```json
-{ "type": "error", "code": "unsupported", "message": "这是通用公共大厅服务器，未启用狼人杀、语音或其他游戏玩法。" }
-```
+当前有 4 组集成测试，覆盖注册/登录、WebSocket 认证与在线状态、大厅聊天、房间与房间聊天、断线重连历史、资料更新、好友申请/接受、私聊与群聊、头像上传/重置、退出登录吊销会话、无效登录和未启用游戏消息的错误。自带网页客户端另做过无头 Chrome 双用户烟测，注册、大厅、房间、好友、私聊和保存资料均通过。
 
 ## 部署
 
-生产使用时应放在 HTTPS 反向代理后面（Caddy/Nginx），不要直接暴露明文 HTTP。可以部署在双栈 VPS、家里的常开 Linux/Windows 机器，或 IPv6 主机上。
+生产环境应放在 HTTPS 反向代理后，不要长期直接暴露明文 HTTP。推荐使用一台长期开机的云服务器并配置域名；HTTPS 证书可以用 Let's Encrypt 免费申请。
 
-- [Caddyfile.example](deploy/Caddyfile.example)：自动 HTTPS + WebSocket 反代
+- [Caddyfile.example](deploy/Caddyfile.example)：自动 HTTPS + WebSocket 反向代理
 - [hearthroom-hall.service.example](deploy/hearthroom-hall.service.example)：systemd 服务示例
-- [Dockerfile](Dockerfile)：Node 24 镜像（未在本机测试 Docker 构建，因为当前 Windows 环境没有 Docker）
+- [Dockerfile](Dockerfile)：Node 24 容器镜像（当前环境没有 Docker，未在本地构建验证）
 
-部署时在 `.env` 里配置 `HOST`、`PORT`、`DB_PATH` 和 `CORS_ORIGINS`；用 Caddy 指向本服务的端口。数据目录需要持久化并定期备份。面向公网时建议把 `CORS_ORIGINS` 限定为你的卡片域名。
+部署时按需设置 `HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`；数据目录要持久化并定期备份。面向公网时建议把 `CORS_ORIGINS` 限定为使用你 API 的卡片或网页来源。
 
-后续需要补充的发布项：
-
-- 速率限制、封禁和管理员入口
-- 在线状态增量同步、消息过期清理
-- UI 的更多无障碍/移动端细节与浏览器端到端测试
+当前仍待补充：速率限制、封禁和管理员入口；在线状态增量同步、消息过期清理；更多移动端细节与浏览器端到端测试。
 
 ## 许可证
 
 本项目采用 [MIT License](LICENSE)。你可以使用、修改、再分发和商用，只需要在副本或主要部分中保留版权和许可声明。
 
-本项目是独立的通用大厅实现，不是绮梦官方项目，也不包含绮梦官方角色卡、图片、音频、角色规则或狼人杀游戏内容。项目名称中的 “Hearthroom” 只用于说明与现有大厅接口的兼容性；“绮梦”等名称和商标归其各自权利人所有。
+本项目是独立的开源实现，不是绮梦官方项目，也不包含绮梦官方角色卡、图片、音频、角色规则或狼人杀游戏内容。项目名称中的 “Hearthroom” 只用于说明与现有大厅接口的兼容性；“绮梦”等名称和商标归其各自权利人所有。

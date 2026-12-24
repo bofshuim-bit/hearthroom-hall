@@ -4,16 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Hearthroom Hall · 通用公共大厅</title>
+  <meta name="description" content="Hearthroom Hall 是一个开源自托管的卡片房间服务端：给每张卡一个自己的房间，支持频道、房间、好友私聊和群聊。">
+  <meta name="theme-color" content="#0d1219">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hearthroom Hall">
+  <meta property="og:title" content="Hearthroom Hall · 给每张卡，一个自己的房间">
+  <meta property="og:description" content="开源自托管的卡片房间服务端。自带网页大厅，也可接入你自己的卡片前端。">
+  <meta property="og:image" content="https://raw.githubusercontent.com/bofshuim-bit/hearthroom-hall/main/docs/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hearthroom Hall · 给每张卡，一个自己的房间">
+  <meta name="twitter:description" content="开源自托管的卡片房间服务端。自带网页大厅，也可接入你自己的卡片前端。">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/bofshuim-bit/hearthroom-hall/main/docs/assets/og-image.png">
+  <title>Hearthroom Hall · 给每张卡，一个自己的房间</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=2">
 </head>
 <body>
   <div id="loginView" class="login-screen">
     <form id="loginForm" class="login-card">
       <div class="brand-mark" aria-hidden="true">H</div>
-      <h1>公共大厅</h1>
-      <p class="subtitle">通用、自托管的聊天大厅</p>
+      <p class="login-kicker">开源自托管 · 卡片房间服务端</p>
+      <h1>Hearthroom Hall</h1>
+      <p class="subtitle">给每张卡，一个自己的房间。</p>
+      <div class="login-pills" aria-hidden="true"><span>房间</span><span>好友私聊</span><span>群聊</span><span>MIT 开源</span></div>
       <label class="field">昵称
         <input id="loginName" name="name" autocomplete="username" maxlength="16" required>
       </label>
@@ -31,7 +46,7 @@
 
   <div id="mainView" hidden>
     <header class="topbar">
-      <div class="brand">公共大厅</div>
+      <div class="brand">Hearthroom Hall</div>
       <nav class="tabs" aria-label="主要功能">
         <button class="tab active" data-tab="hall" type="button">大厅</button>
         <button class="tab" data-tab="dm" type="button">私聊 <span id="dmBadge" class="badge" hidden>0</span></button>
@@ -50,12 +65,12 @@
           <div class="hall-main">
             <div id="hallPanel">
               <div class="panel-head">
-                <h2>公共大厅</h2>
+                <h2>大厅频道</h2>
                 <span id="hallStatus" class="muted"></span>
               </div>
               <div id="hallMessages" class="messages"></div>
               <form id="hallForm" class="composer">
-                <input id="hallInput" maxlength="500" autocomplete="off" placeholder="在公共大厅说点什么…">
+                <input id="hallInput" maxlength="500" autocomplete="off" placeholder="在大厅频道说点什么…">
                 <button class="btn primary" type="submit">发送</button>
               </form>
             </div>
@@ -150,7 +165,7 @@
               </div>
               <button class="btn primary" type="submit">保存资料</button>
             </form>
-            <p class="hint">这是通用公共大厅，不包含游戏统计或语音。</p>
+            <p class="hint">自托管的卡片房间服务端 · MIT 开源 · 无游戏与语音</p>
           </div>
         </div>
       </section>
@@ -159,6 +174,6 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
   </div>
 
-  <script src="/app.js" defer></script>
+  <script src="/app.js?v=2" defer></script>
 </body>
 </html>

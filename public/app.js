@@ -484,7 +484,7 @@
   function renderHall() {
     if (!state.user) return
     el.hallLayout.classList.toggle('in-room', !!state.room)
-    el.hallStatus.textContent = '通用公共大厅 · 文字与房间'
+    el.hallStatus.textContent = '大厅频道 · 文字与房间'
     if (state.room) {
       el.hallPanel.hidden = true
       el.roomPanel.hidden = false
@@ -749,7 +749,7 @@
     el.meCard.innerHTML = '<div class="profile-head">' + avatarMarkup(user, 'avatar-lg') +
       '<div><div class="profile-name">' + escapeHtml(user.name) + '</div>' +
       '<div class="profile-tag">' + (user.tag ? escapeHtml(user.tag) : '还没有个性签名') + '</div></div></div>' +
-      '<div class="profile-meta"><span>状态：' + (isOnline(user.id) ? '在线' : '离线') + '</span><span>这是通用公共大厅，未启用狼人杀、游戏对局和语音。</span></div>'
+      '<div class="profile-meta"><span>状态：' + (isOnline(user.id) ? '在线' : '离线') + '</span><span>这是自带演示客户端；卡片可以用自己的前端接入同一套服务端。</span></div>'
   }
 
   function populateProfileForm() {

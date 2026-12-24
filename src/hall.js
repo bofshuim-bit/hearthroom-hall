@@ -282,7 +282,7 @@ export class HallRuntime {
       phase: 'lobby',
       phaseLabel: '等待中',
       boardId: 'generic',
-      boardName: '通用公共大厅',
+      boardName: 'Hearthroom Hall',
       round: 0,
       createdAt: room.created_at
     }
@@ -307,7 +307,7 @@ export class HallRuntime {
       phase: 'lobby',
       phaseLabel: '等待中',
       boardId: 'generic',
-      boardName: '通用公共大厅',
+      boardName: 'Hearthroom Hall',
       round: 0,
       players: roomPlayers,
       you,
@@ -614,7 +614,7 @@ export class HallConnection {
         return this.roomChat(message)
       default:
         if (UNSUPPORTED_TYPES.has(message.type)) {
-          this.sendError('这是通用公共大厅服务器，未启用狼人杀、语音或其他游戏玩法。', 'unsupported')
+          this.sendError('这是 Hearthroom Hall 卡片房间服务端，未启用狼人杀、语音或其他游戏玩法。', 'unsupported')
         } else {
           this.sendError('未知消息类型', 'unknown')
         }

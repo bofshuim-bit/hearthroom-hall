@@ -1,7 +1,15 @@
 {
   "name": "hearthroom-hall",
   "version": "0.1.0",
-  "description": "A generic self-hosted public hall server compatible with the Hearthroom hall protocol (no game logic or voice).",
+  "description": "A self-hosted room and chat backend for Hearthroom cards — Node 24, WebSocket, SQLite, MIT. Includes a built-in web hall; no game logic or voice.",
+  "homepage": "https://github.com/bofshuim-bit/hearthroom-hall#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bofshuim-bit/hearthroom-hall.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bofshuim-bit/hearthroom-hall/issues"
+  },
   "type": "module",
   "license": "MIT",
   "private": true,

@@ -108,6 +108,10 @@ p { margin: 0; }
 }
 .login-card h1 { font-size: 1.65rem; margin-bottom: 4px; }
 .subtitle { color: var(--muted); margin-bottom: 24px; }
+.login-kicker { color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .08em; margin-bottom: 6px; }
+.login-card .subtitle { margin-bottom: 14px; }
+.login-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 22px; }
+.login-pills span { padding: 4px 9px; border-radius: 999px; border: 1px solid #2f3e53; color: #b8c7da; font-size: .73rem; background: rgba(127, 177, 217, .05); }
 .field { display: grid; gap: 7px; font-size: .86rem; color: #bcc8d7; margin-bottom: 14px; }
 .login-actions { display: flex; gap: 10px; margin-top: 4px; }
 .login-actions .btn { flex: 1; padding: 11px 12px; }
