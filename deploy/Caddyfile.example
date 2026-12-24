@@ -1,0 +1,6 @@
+# Replace hall.example.com with a domain whose A/AAAA records point to the host.
+# For Docker Compose, replace 127.0.0.1:8787 with hall:8787.
+hall.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8787
+}

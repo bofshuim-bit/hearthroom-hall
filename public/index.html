@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Hearthroom Hall · 通用公共大厅</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="loginView" class="login-screen">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark" aria-hidden="true">H</div>
+      <h1>公共大厅</h1>
+      <p class="subtitle">通用、自托管的聊天大厅</p>
+      <label class="field">昵称
+        <input id="loginName" name="name" autocomplete="username" maxlength="16" required>
+      </label>
+      <label class="field">密码
+        <input id="loginPass" name="password" type="password" autocomplete="current-password" maxlength="64" required>
+      </label>
+      <p id="loginError" class="form-error" role="alert"></p>
+      <div class="login-actions">
+        <button type="submit" data-mode="login" class="btn primary">登录</button>
+        <button type="submit" data-mode="register" class="btn ghost">注册</button>
+      </div>
+      <p class="hint">名字 2–16 个字符，密码 4–64 位。</p>
+    </form>
+  </div>
+
+  <div id="mainView" hidden>
+    <header class="topbar">
+      <div class="brand">公共大厅</div>
+      <nav class="tabs" aria-label="主要功能">
+        <button class="tab active" data-tab="hall" type="button">大厅</button>
+        <button class="tab" data-tab="dm" type="button">私聊 <span id="dmBadge" class="badge" hidden>0</span></button>
+        <button class="tab" data-tab="me" type="button">我的</button>
+      </nav>
+      <div class="topbar-right">
+        <span class="connection"><span id="connDot" class="conn-dot"></span><span id="connText">连接中</span></span>
+        <span id="userbar" class="userbar"></span>
+        <button id="logoutBtn" class="btn ghost small" type="button">退出</button>
+      </div>
+    </header>
+
+    <main id="views">
+      <section id="hallView" class="view">
+        <div id="hallLayout" class="hall-layout">
+          <div class="hall-main">
+            <div id="hallPanel">
+              <div class="panel-head">
+                <h2>公共大厅</h2>
+                <span id="hallStatus" class="muted"></span>
+              </div>
+              <div id="hallMessages" class="messages"></div>
+              <form id="hallForm" class="composer">
+                <input id="hallInput" maxlength="500" autocomplete="off" placeholder="在公共大厅说点什么…">
+                <button class="btn primary" type="submit">发送</button>
+              </form>
+            </div>
+
+            <div id="roomPanel" hidden>
+              <div class="room-head">
+                <div>
+                  <h2 id="roomTitle"></h2>
+                  <div id="roomMeta" class="muted"></div>
+                </div>
+                <button class="btn ghost small" type="button" data-action="leave-room">离开房间</button>
+              </div>
+              <div id="roomPlayers" class="room-players"></div>
+              <div id="roomMessages" class="messages room-messages"></div>
+              <form id="roomChatForm" class="composer">
+                <input id="roomInput" maxlength="500" autocomplete="off" placeholder="在房间里聊天…">
+                <button class="btn primary" type="submit">发送</button>
+              </form>
+            </div>
+          </div>
+
+          <aside class="hall-side">
+            <div class="side-block">
+              <div class="side-head"><h3>在线玩家</h3><span id="onlineCount" class="muted"></span></div>
+              <div id="onlineList" class="user-list"></div>
+            </div>
+            <div class="side-block">
+              <div class="side-head"><h3>房间</h3></div>
+              <form id="roomCreateForm" class="inline-form">
+                <input id="roomNameInput" maxlength="24" autocomplete="off" placeholder="新房间名称">
+                <button class="btn primary small" type="submit">创建</button>
+              </form>
+              <div id="roomList" class="room-list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="dmView" class="view" hidden>
+        <div id="dmLayout" class="dm-layout">
+          <aside class="dm-sidebar">
+            <div id="friendRequests" class="side-block" hidden></div>
+            <div class="side-block">
+              <div class="side-head"><h3>好友</h3></div>
+              <div id="friendList" class="thread-list"></div>
+            </div>
+            <div class="side-block">
+              <div class="side-head"><h3>群聊</h3></div>
+              <form id="groupCreateForm" class="inline-form">
+                <input id="groupNameInput" maxlength="30" autocomplete="off" placeholder="新群名称">
+                <button class="btn small" type="submit">创建</button>
+              </form>
+              <div id="groupList" class="thread-list"></div>
+            </div>
+            <div id="onlineCandidates" class="side-block"></div>
+          </aside>
+          <section class="dm-main">
+            <div id="dmEmpty" class="empty-state">选择好友或群聊开始聊天。</div>
+            <div id="dmThread" hidden>
+              <div class="dm-head">
+                <button id="dmBack" class="btn ghost small" type="button">返回</button>
+                <div id="dmHeader" class="dm-header"></div>
+              </div>
+              <div id="dmInvitePanel" class="invite-panel"></div>
+              <div id="dmMessages" class="messages"></div>
+              <form id="dmForm" class="composer">
+                <input id="dmInput" maxlength="500" autocomplete="off" placeholder="输入消息…">
+                <button class="btn primary" type="submit">发送</button>
+              </form>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="meView" class="view" hidden>
+        <div class="me-layout">
+          <div id="meCard" class="profile-card"></div>
+          <div class="profile-edit">
+            <h2>我的资料</h2>
+            <form id="profileForm">
+              <label class="field">个性签名
+                <input id="profileTag" maxlength="40" autocomplete="off">
+              </label>
+              <label class="field">名字颜色
+                <input id="profileColor" type="color">
+              </label>
+              <div class="avatar-upload">
+                <label class="btn small ghost" for="avatarFile">更换头像</label>
+                <input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                <button id="avatarReset" class="btn ghost small" type="button">移除头像</button>
+                <span id="avatarStatus" class="muted"></span>
+              </div>
+              <button class="btn primary" type="submit">保存资料</button>
+            </form>
+            <p class="hint">这是通用公共大厅，不包含游戏统计或语音。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
